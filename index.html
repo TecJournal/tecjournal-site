@@ -947,7 +947,7 @@ const aErr=m=>{const e=$("#ac-er");if(e)e.textContent=m};
 A.acc=e=>{closePM();M={type:"acc",tab:e.dataset.v||"Profile"};drawAcc()};
 A.atab2=e=>{M.tab=e.dataset.v;drawAcc()};
 A.apic=()=>{closePM();$("#avf").click()};
-A.apicrm=()=>{const u=me();if(!u)return;delete u.pic;saveU(u);avBtn();drawAcc();toast("Profile picture removed")};
+A.apicrm=()=>{const u=me();if(!u)return;delete u.pic;saveU(u);avBtn();try{sput("profile",{pic:null}).then(schedSync)}catch(e){}drawAcc();toast("Profile picture removed")};
 A.aname=()=>{const u=me(),v=$("#ac-n").value.trim();if(!u)return;if(!v)return toast("Add a username");u.name=v;saveU(u);avBtn();drawAcc();toast("Username saved")};
 A.aemail=async()=>{const u=me(),em=$("#ac-e").value.trim().toLowerCase(),pw=$("#ac-ep").value;aErr("");if(!u)return;
  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em))return aErr("Enter a valid email address.");if(em===u.email)return aErr("That is already your email.");if(USERS()[em])return aErr("Another account already uses that email.");if(!pw)return aErr("Enter your password.");if(await hashPw(pw,u.salt)!==u.hash)return aErr("Wrong password. Try again.");
@@ -958,7 +958,7 @@ A.apw=async()=>{const u=me(),p0=$("#ac-p0").value,p1=$("#ac-p1").value,p2=$("#ac
 A.adel=async()=>{const u=me(),pw=$("#ac-dp").value;aErr("");if(!u)return;if($("#ac-dc").value.trim().toUpperCase()!=="DELETE")return aErr("Type DELETE in the box to confirm.");if(!pw)return aErr("Enter your password.");if(await hashPw(pw,u.salt)!==u.hash)return aErr("Wrong password. Try again.");
  await snapNow();try{idb&&idb.close()}catch(e){}idb=null;READY=false;try{await window.tac?.archiveBackup(u.db)}catch(e){}await new Promise(r=>{try{const q=indexedDB.deleteDatabase(u.db);q.onsuccess=q.onerror=q.onblocked=()=>r()}catch(e){r()}});
  const U=USERS();delete U[u.email];LS.s("tj-users",JSON.stringify(U));LS.d("tj-session");CU=null;T=[];DY=[];AC=[];closeM();closePM();$("#stg").hidden=true;$("#lp").hidden=false;scrollTo(0,0);toast("Your account was deleted")};
-$("#avf").onchange=async e=>{const f=e.target.files[0];e.target.value="";const u=me();if(!f||!u)return;const pic=await avShrink(f);if(!pic)return toast("That picture couldn’t be read");u.pic=pic;saveU(u);avBtn();if(M&&M.type==="acc")drawAcc();toast("Profile picture updated")};
+$("#avf").onchange=async e=>{const f=e.target.files[0];e.target.value="";const u=me();if(!f||!u)return;const pic=await avShrink(f);if(!pic)return toast("That picture couldn’t be read");u.pic=pic;saveU(u);avBtn();try{await sput("profile",{pic:pic});schedSync()}catch(e){console.error(e)}if(M&&M.type==="acc")drawAcc();toast("Profile picture updated")};
 document.addEventListener("click",e=>{if($("#pm")&&!e.target.closest("#pm")&&!e.target.closest("#avb"))closePM()},true);
 addEventListener("scroll",closePM,{passive:true});addEventListener("resize",closePM);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("#pm")){closePM();$("#avb")?.focus()}if(e.key==="Enter"&&M&&M.type==="acc"&&(e.target.id||"").startsWith("ac-")){e.preventDefault();e.target.closest(".ac-s")?.querySelector("button.pri")?.click()}});
@@ -969,7 +969,7 @@ if(CLOUD)sb=window.supabase.createClient(SB0.url,SB0.key,{auth:{persistSession:t
 const jh=v=>{const s=typeof v==="string"?v:JSON.stringify(v);let a=2166136261,b=5381;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,16777619);b=Math.imul(b,33)^c}return s.length+"-"+(a>>>0).toString(36)+(b>>>0).toString(36)};
 function setSt(s,msg){const e=$("#sy");if(!e)return;e.dataset.s=s;e.title=({ok:"Cloud sync: up to date",busy:"Syncing…",off:"Not synced yet (offline or signed out). Click to retry.",err:"Sync problem: "+(msg||"")+". Click to retry.",none:""})[s]||"";e.hidden=s==="none"}
 const sget=async k=>{try{return await p(tx("meta","readonly").get(k))}catch(e){return undefined}},sput=async(k,v)=>{await p(tx("meta","readwrite").put(v,k))};
-const META_KEYS=["opts","risk","home","accts","checklist","cfields"],KS={t:"trades",d:"days"};
+const META_KEYS=["opts","risk","home","accts","checklist","cfields","profile"],KS={t:"trades",d:"days"};
 async function lGet(k,id){return k==="m"?sget(id):p(tx(KS[k],"readonly").get(id))}
 async function lPut(k,id,o){return k==="m"?sput(id,o):p(tx(KS[k],"readwrite").put(o))}
 async function lDel(k,id){if(k!=="m")await p(tx(KS[k],"readwrite").delete(id))}
@@ -1410,6 +1410,12 @@ document.addEventListener("input",function(e){var t=e.target;if(!t||t.id!=="tm")
 document.addEventListener("focusout",function(e){var t=e.target;if(!t||t.id!=="tm")return;var d=t.value.replace(/\D/g,""),o=t.value;if(d.length===1||d.length===2)o=("0"+d).slice(-2)+":00";else if(d.length===3)o="0"+d[0]+":"+d.slice(1);if(o!==t.value){t.value=o;t.dispatchEvent(new Event("input",{bubbles:true}))}t.classList.toggle("bad",bad(t.value))})})()</script><script>
 /* UPDATE NOTES: add a new entry at the TOP of this list each release. A new "v" shows the pop-up again. */
 window.UPDATES=[
+ {v:"2026-12-01",title:"What's new",items:[
+  "Share card: open any day and press Share card to get a picture of your daily PnL, win rate and trades to post",
+  "Upload your own picture or GIF as the background, then save it as a picture or an animated GIF",
+  "Affiliates can add their discount code to the card, or turn the code off completely",
+  "Your profile picture now follows your account on every device"
+ ]},
  {v:"2026-11-28",title:"What's new",items:[
   "Pick any month and year from the period bar, now in one tidy box",
   "New trade is one page: Confluences under Model, Mistakes above R:R, and the entry time is typed as numbers",
@@ -1447,4 +1453,207 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.ge
 if(typeof A!=="undefined"){A.updtog=function(){if(g(K2)==="1"){p(K2,null)}else{p(K2,"1");close(true)}if(typeof drawO==="function"&&document.getElementById("modal"))drawO()};A.updshow=function(){var c=document.getElementById("upc");if(c)c.remove();show(true);if(typeof closeM==="function")closeM()}}
 })();
 </script><script>/* affiliate referral: attach once per new account */
-{const _e=enterCloud;enterCloud=async function(u,n){await _e(u,n);try{const r=localStorage.getItem("tj-ref");if(r&&sb&&SU&&localStorage.getItem("tj-ref-done")!==r){const{data,error}=await sb.rpc("set_referral",{p_code:r});if(!error&&typeof data==="boolean")localStorage.setItem("tj-ref-done",r)}}catch(e){}}}</script></body></html>
+{const _e=enterCloud;enterCloud=async function(u,n){await _e(u,n);try{const r=localStorage.getItem("tj-ref");if(r&&sb&&SU&&localStorage.getItem("tj-ref-done")!==r){const{data,error}=await sb.rpc("set_referral",{p_code:r});if(!error&&typeof data==="boolean")localStorage.setItem("tj-ref-done",r)}}catch(e){}}}</script><script>/* profile picture: keep a synced copy so it follows the account */
+async function applyProfile(){try{const u=me();if(!u||typeof sget!=="function")return;const v=await sget("profile");
+if(v&&Object.prototype.hasOwnProperty.call(v,"pic")){const r=v.pic||null,l=u.pic||null;if(r!==l){if(r)u.pic=r;else delete u.pic;saveU(u);avBtn()}}
+else if(u.pic){await sput("profile",{pic:u.pic});schedSync()}}catch(e){console.error(e)}}
+{const _s=syncNow;syncNow=async function(){await _s.apply(this,arguments);await applyProfile()}}
+</script><script>/* share card: daily PnL picture with your own background (picture or GIF) */
+(()=>{
+const CW=1200,CH=750,FF='"Inter Tight",Inter,system-ui,-apple-system,"Segoe UI",sans-serif';
+const LOGO=new Image();LOGO.src="logo.png";
+let SC=null,raf=0;
+const q=s=>document.querySelector(s);
+function load(src){return new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src})}
+function stats(date,jr){
+  const ts=T.filter(t=>t.jr===jr&&t.date===date),useD=ts.some(t=>+t.pnl);
+  const val=ts.reduce((s,t)=>s+(useD?(+t.pnl||0):(+t.rr||0)),0),wins=ts.filter(t=>(useD?+t.pnl:+t.rr)>0).length;
+  return{n:ts.length,val,useD,wr:ts.length?Math.round(wins/ts.length*100):0};
+}
+function money(v,useD){
+  const a=Math.abs(v),sg=v>0?"+":v<0?"−":"";
+  return useD?sg+"$"+a.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}):sg+(Math.round(a*100)/100)+"R";
+}
+function cover(ctx,img,iw,ih,w,h,px,py,z){px=px==null?.5:px;py=py==null?.5:py;z=z||1;const s=Math.max(w/iw,h/ih)*z,dw=iw*s,dh=ih*s;ctx.drawImage(img,(w-dw)*px,(h-dh)*py,dw,dh)}
+function txt(ctx,t,x,y,font,col,align,ls){
+  ctx.font=font;ctx.fillStyle=col;ctx.textBaseline="alphabetic";
+  if(!ls){ctx.textAlign=align||"left";ctx.fillText(t,x,y);return ctx.measureText(t).width}
+  ctx.textAlign="left";let w=0;for(const ch of t)w+=ctx.measureText(ch).width+ls;
+  let cx=align==="right"?x-w:x;for(const ch of t){ctx.fillText(ch,cx,y);cx+=ctx.measureText(ch).width+ls}return w;
+}
+function logo(ctx,x,y,sz,al){if(!(LOGO.complete&&LOGO.naturalWidth))return;const c=sz*1.16;ctx.save();ctx.globalAlpha=al||1;ctx.beginPath();ctx.arc(x+sz/2,y+sz/2,sz/2,0,7);ctx.clip();ctx.drawImage(LOGO,x+sz/2-c/2,y+sz/2-c/2,c,c);ctx.restore()}
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function draw(ctx,w,fi){
+  const k=w/CW,st=SC.st,bg=SC.bg;
+  ctx.setTransform(k,0,0,k,0,0);ctx.clearRect(0,0,CW,CH);
+  const custom=!!(bg&&(bg.frames||bg.img));
+  if(bg&&bg.frames){const f=bg.frames[fi%bg.frames.length];cover(ctx,f.c,f.c.width,f.c.height,CW,CH,bg.px,bg.py,bg.z)}
+  else if(bg&&bg.img){cover(ctx,bg.img,bg.img.naturalWidth,bg.img.naturalHeight,CW,CH,bg.px,bg.py,bg.z)}
+  else{
+    let g=ctx.createLinearGradient(0,0,CW,CH);g.addColorStop(0,"#14141a");g.addColorStop(1,"#08080c");ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+    g=ctx.createRadialGradient(1000,120,0,1000,120,600);g.addColorStop(0,"rgba(70,50,170,.38)");g.addColorStop(1,"rgba(70,50,170,0)");ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+    logo(ctx,780,100,430,.2);
+  }
+  if(custom){ctx.fillStyle="rgba(0,0,0,.26)";ctx.fillRect(0,0,CW,CH);
+    const g=ctx.createLinearGradient(0,CH-220,0,CH);g.addColorStop(0,"rgba(0,0,0,0)");g.addColorStop(1,"rgba(0,0,0,.5)");ctx.fillStyle=g;ctx.fillRect(0,CH-220,CW,220);
+    const t=ctx.createLinearGradient(0,0,0,180);t.addColorStop(0,"rgba(0,0,0,.4)");t.addColorStop(1,"rgba(0,0,0,0)");ctx.fillStyle=t;ctx.fillRect(0,0,CW,180)}
+  // header
+  logo(ctx,56,48,56,1);
+  txt(ctx,"Tec Journal",126,90,`500 36px ${FF}`,"#f6f7fc");
+  txt(ctx,SC.dateTxt,1144,84,`600 24px ${FF}`,custom?"rgba(255,255,255,.85)":"#a0a2b9","right");
+  // box
+  ctx.font=`500 104px ${FF}`;const pnl=money(st.val,st.useD),pw=ctx.measureText(pnl).width;
+  const bw=Math.min(1088,Math.max(pw+80,560)),bx=56,by=190,bh=390;
+  rr(ctx,bx,by,bw,bh,40);ctx.fillStyle=custom?"rgba(14,14,20,.66)":"rgba(255,255,255,.065)";ctx.fill();
+  ctx.lineWidth=1.5;ctx.strokeStyle="rgba(255,255,255,.08)";ctx.stroke();
+  const dot=st.val>0?"#46e68c":st.val<0?"#ff6060":"#9a9cb4";
+  ctx.beginPath();ctx.arc(bx+52,by+50,8,0,7);ctx.fillStyle=dot;ctx.fill();
+  txt(ctx,"DAILY PNL",bx+76,by+58,`600 24px ${FF}`,"#a0a2b9",0,2.4);
+  txt(ctx,pnl,bx+40,by+180,`500 104px ${FF}`,"#f6f7fc");
+  const ly=by+222;ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(bx+40,ly,bw-80,2);
+  const mid=bx+bw/2;
+  txt(ctx,"WIN RATE",bx+40,ly+56,`600 24px ${FF}`,"#a0a2b9",0,2.4);
+  txt(ctx,st.wr+"%",bx+40,ly+138,`500 72px ${FF}`,"#f6f7fc");
+  txt(ctx,"TRADES",mid+10,ly+56,`600 24px ${FF}`,"#a0a2b9",0,2.4);
+  txt(ctx,String(st.n),mid+10,ly+138,`500 72px ${FF}`,"#f6f7fc");
+}
+function drawAvatar(ctx){
+  const cx=88,cy=660,r=32;ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.clip();
+  if(SC.pic){const s=Math.max(64/SC.pic.naturalWidth,64/SC.pic.naturalHeight),dw=SC.pic.naturalWidth*s,dh=SC.pic.naturalHeight*s;ctx.drawImage(SC.pic,cx-dw/2,cy-dh/2,dw,dh)}
+  else{const g=ctx.createLinearGradient(56,628,120,692);g.addColorStop(0,"#9678ff");g.addColorStop(1,"#503cd2");ctx.fillStyle=g;ctx.fillRect(56,628,64,64);
+    ctx.font=`500 32px ${FF}`;ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(SC.ini,cx,cy+1)}
+  ctx.restore();ctx.beginPath();ctx.arc(cx,cy,r,0,7);ctx.lineWidth=3;ctx.strokeStyle="rgba(255,255,255,.55)";ctx.stroke();
+  txt(ctx,SC.handle,136,672,`600 28px ${FF}`,"#f6f7fc");
+  if(SC.code.on&&SC.code.v){
+    txt(ctx,"tecjournal.app",1144,654,`600 24px ${FF}`,"rgba(255,255,255,.72)","right");
+    ctx.font=`600 22px ${FF}`;const a="Use code ",b=SC.code.v,c2=" for 10% off",wa=ctx.measureText(a).width,wb=ctx.measureText(b).width,wc=ctx.measureText(c2).width;let x=1144-wa-wb-wc;
+    txt(ctx,a,x,690,`600 22px ${FF}`,"rgba(255,255,255,.6)");txt(ctx,b,x+wa,690,`700 22px ${FF}`,"#f6f7fc");txt(ctx,c2,x+wa+wb,690,`600 22px ${FF}`,"rgba(255,255,255,.6)");
+  }else txt(ctx,"tecjournal.app",1144,672,`600 24px ${FF}`,"rgba(255,255,255,.72)","right");
+}
+function paint(ctx,w,fi){draw(ctx,w,fi);drawAvatar(ctx)}
+function loop(t0){
+  cancelAnimationFrame(raf);const cv=q("#scc");if(!cv||!SC)return;const ctx=cv.getContext("2d");
+  const fr=SC.bg&&SC.bg.frames;
+  if(!fr){paint(ctx,cv.width,0);return}
+  const tot=fr.reduce((s,f)=>s+f.d,0),t=t0||performance.now();
+  const step=now=>{if(!q("#scc"))return;let e=(now-t)%tot,i=0;while(i<fr.length-1&&e>=fr[i].d){e-=fr[i].d;i++}paint(ctx,cv.width,i);raf=requestAnimationFrame(step)};
+  raf=requestAnimationFrame(step);
+}
+const PRE=[["Scrooge dive","presets/scrooge-dive.gif"],["Donald money","presets/donald-money.gif"],["Itachi","presets/itachi.gif"]];
+A.scPre=async e=>{const p=PRE[+e.dataset.v];if(!p)return;try{const r=await fetch(p[1]);if(!r.ok)throw 0;const b=await r.blob();await setBg(new File([b],p[1].split("/").pop(),{type:"image/gif"}))}catch(x){toast("Couldn\u2019t load that preset")}};
+let kit=null;
+function loadKit(){return kit||(kit=new Promise((ok,no)=>{if(window.GIFKIT)return ok();const s=document.createElement("script");s.src="gifkit.js";s.onload=ok;s.onerror=()=>{kit=null;no(new Error("kit"))};document.head.appendChild(s)}))}
+async function decodeGif(buf){
+  await loadKit();const{parseGIF,decompressFrames}=window.GIFKIT;
+  const g=parseGIF(buf),fr=decompressFrames(g,true),W=g.lsd.width,H=g.lsd.height;
+  const full=document.createElement("canvas");full.width=W;full.height=H;const fx=full.getContext("2d");
+  const tmp=document.createElement("canvas"),tx=tmp.getContext("2d");
+  const step=Math.max(1,Math.ceil(fr.length/90)),out=[];let prev=null,acc=0;
+  fr.forEach((f,i)=>{
+    if(prev&&prev.disposalType===2)fx.clearRect(prev.dims.left,prev.dims.top,prev.dims.width,prev.dims.height);
+    const saved=f.disposalType===3?fx.getImageData(0,0,W,H):null;
+    tmp.width=f.dims.width;tmp.height=f.dims.height;tx.putImageData(new ImageData(f.patch,f.dims.width,f.dims.height),0,0);fx.drawImage(tmp,f.dims.left,f.dims.top);
+    acc+=Math.max(20,f.delay||100);
+    if(i%step===0||i===fr.length-1){
+      const sc=Math.min(1,960/Math.max(W,H)),c=document.createElement("canvas");c.width=Math.round(W*sc);c.height=Math.round(H*sc);c.getContext("2d").drawImage(full,0,0,c.width,c.height);out.push({c,d:acc});acc=0}
+    if(saved)fx.putImageData(saved,0,0);prev=f;
+  });
+  return out;
+}
+async function setBg(file){
+  if(file.size>8*1024*1024){toast("That file is too big (max 8 MB)");return}
+  const isGif=file.type==="image/gif"||/\.gif$/i.test(file.name);
+  try{
+    if(isGif){
+      const buf=await file.arrayBuffer(),frames=await decodeGif(buf);
+      if(frames.length>1){
+        SC.bg={frames,px:.5,py:.5,z:1};
+        const rd=new FileReader();rd.onload=()=>{SC.rec={type:"gif",data:rd.result};saveBg()};rd.readAsDataURL(file);
+        loop();refresh();return;
+      }
+    }
+    const url=URL.createObjectURL(file),img=await load(url);
+    const s=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement("canvas");
+    c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    const data=c.toDataURL("image/jpeg",.88);SC.bg={img:await load(data),px:.5,py:.5,z:1};SC.rec={type:"img",data};saveBg();
+    loop();refresh();
+  }catch(e){console.error(e);toast("That picture couldn’t be read")}
+}
+async function restoreBg(){
+  try{const v=await sget("cardbg");if(!v||!v.data)return;
+    if(v.type==="gif"){const buf=await (await fetch(v.data)).arrayBuffer();const frames=await decodeGif(buf);if(frames.length>1)SC.bg={frames};else SC.bg={img:await load(v.data)}}
+    else SC.bg={img:await load(v.data)};
+    SC.rec={type:v.type,data:v.data};Object.assign(SC.bg,{px:v.px==null?.5:v.px,py:v.py==null?.5:v.py,z:v.z||1});
+  }catch(e){console.error(e)}
+}
+function saveBg(){if(SC&&SC.bg&&SC.rec)sput("cardbg",Object.assign({},SC.rec,{px:SC.bg.px,py:SC.bg.py,z:SC.bg.z})).catch(()=>{})}
+function refresh(){const mv=q("#scmv");if(mv)mv.hidden=!SC.bg;const zz=q("#scz");if(zz&&SC.bg)zz.value=Math.round(SC.bg.z*100);const cv=q("#scc");if(cv)cv.style.cursor=SC.bg?"grab":"default";const rm=q("#scrm");if(rm)rm.hidden=!SC.bg;const cp=q("#sccp");if(cp)cp.hidden=!!(SC.bg&&SC.bg.frames);const sv=q("#scsv");if(sv)sv.textContent=SC.bg&&SC.bg.frames?"Save GIF":"Save picture"}
+function dl(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+const fname=()=>"tec-journal-"+SC.date;
+A.scX=()=>{cancelAnimationFrame(raf);q("#scm")?.remove();SC=null};
+A.scUp=()=>q("#scf").click();
+A.scRm=()=>{SC.bg=null;sput("cardbg",null).catch(()=>{});loop();refresh()};
+A.scCopy=async()=>{
+  try{const c=document.createElement("canvas");c.width=CW*2;c.height=CH*2;paint(c.getContext("2d"),CW*2,0);
+    const b=await new Promise(r=>c.toBlob(r,"image/png"));await navigator.clipboard.write([new ClipboardItem({"image/png":b})]);toast("Copied")}
+  catch(e){toast("Copy isn’t supported here, use Save")}
+};
+A.scSave=async()=>{
+  const fr=SC.bg&&SC.bg.frames,btn=q("#scsv");
+  if(!fr){const c=document.createElement("canvas");c.width=CW*2;c.height=CH*2;paint(c.getContext("2d"),CW*2,0);
+    const b=await new Promise(r=>c.toBlob(r,"image/png"));dl(b,fname()+".png");return}
+  btn.disabled=true;
+  try{
+    await loadKit();const{GIFEncoder,quantize,applyPalette}=window.GIFKIT,W=720,H=450,enc=GIFEncoder(),c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d",{willReadFrequently:true});
+    const use=fr.length>60?fr.filter((_,i)=>i%Math.ceil(fr.length/60)===0):fr;
+    for(let i=0;i<use.length;i++){
+      btn.textContent="Making GIF "+Math.round(i/use.length*100)+"%";await new Promise(r=>setTimeout(r,0));
+      const idx=fr.indexOf(use[i]);paint(x,W,idx);
+      const d=x.getImageData(0,0,W,H).data,pal=quantize(d,256),ix=applyPalette(d,pal);
+      enc.writeFrame(ix,W,H,{palette:pal,delay:use[i].d*(fr.length/use.length)});
+    }
+    enc.finish();dl(new Blob([enc.bytes()],{type:"image/gif"}),fname()+".gif");
+  }catch(e){console.error(e);toast("Couldn’t make the GIF, try Save picture instead")}
+  btn.disabled=false;refresh();
+};
+A.shareD=async()=>{
+  if(!M||M.type!=="day")return;const d=M.d,st=stats(d.date,d.jr);
+  if(!st.n){toast("No trades logged on this day yet");return}
+  const u=me()||{},nm=(u.name||(CU||"").split("@")[0]||"trader");
+  let cs={on:false,v:""};try{cs=Object.assign(cs,JSON.parse(localStorage.getItem("tj-cardcode")||"{}"))}catch(e){}
+  SC={code:cs,date:d.date,st,bg:null,pic:null,ini:(nm[0]||"T").toUpperCase(),handle:"@"+nm.toLowerCase().replace(/\s+/g,""),
+    dateTxt:new Date(d.date+"T12:00").toLocaleDateString("en-US",{month:"long",day:"numeric",year:"numeric"})};
+  if(u.pic){try{SC.pic=await load(u.pic)}catch(e){}}
+  try{await Promise.all([document.fonts.load(`500 104px "Inter Tight"`),document.fonts.load(`600 24px "Inter Tight"`),LOGO.decode().catch(()=>{})])}catch(e){}
+  q("#scm")?.remove();
+  const m=document.createElement("div");m.id="scm";m.className="modal";m.style.zIndex=40;
+  m.innerHTML=`<div class="box" style="max-width:880px;margin:auto;width:100%"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b>Share card</b><button data-a="scX">Close</button></div>
+  <canvas id="scc" width="${CW*2}" height="${CH*2}" style="width:100%;height:auto;border-radius:18px;display:block"></canvas>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
+   <button data-a="scUp">Upload background</button><button data-a="scRm" id="scrm" hidden>Remove background</button>
+   <span style="flex:1"></span><button data-a="scCopy" id="sccp">Copy</button><button class="pri" data-a="scSave" id="scsv">Save picture</button></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center"><span class="mut" style="font-size:13px">Presets</span>${PRE.map((p,i)=>`<button data-a="scPre" data-v="${i}" title="${p[0]}" style="padding:0;width:84px;height:52px;border-radius:12px;overflow:hidden;flex:none;border:2px solid transparent"><img src="${p[1]}" alt="${p[0]}" style="width:100%;height:100%;object-fit:cover;display:block"></button>`).join("")}</div>
+  <div id="scmv" hidden style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center"><span class="mut" style="font-size:13px">Drag the picture to choose which part shows</span><span style="flex:1"></span><span class="mut" style="font-size:13px">Zoom</span><input type="range" id="scz" min="100" max="300" value="100" style="width:160px;flex:none"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center"><label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer;width:auto;white-space:nowrap;flex:none"><input type="checkbox" id="scon" style="width:auto;margin:0;flex:none"><span style="white-space:nowrap">Show a discount code</span></label>
+   <input id="scv" maxlength="20" placeholder="Code, e.g. WILL10" autocapitalize="characters" style="max-width:190px;text-transform:uppercase"><span class="mut" style="font-size:12px">Shows \u201cUse code \u2026 for 10% off\u201d on the card.</span></div>
+  <div class="mut" style="font-size:12px;margin-top:10px">Tip: upload a picture or a GIF for the background. It stays on this device.</div>
+  <input type="file" id="scf" accept="image/*,.gif" hidden></div>`;
+  document.body.appendChild(m);
+  m.addEventListener("click",e=>{if(e.target===m)A.scX()});
+  const on=q("#scon"),cv=q("#scv");on.checked=!!SC.code.on;cv.value=SC.code.v;cv.disabled=!on.checked;
+  const upd=()=>{cv.value=cv.value.toUpperCase().replace(/[^A-Z0-9_-]/g,"");SC.code={on:on.checked,v:cv.value};cv.disabled=!on.checked;try{localStorage.setItem("tj-cardcode",JSON.stringify(SC.code))}catch(e){}loop()};
+  on.onchange=upd;cv.oninput=upd;
+  const cvs=q("#scc");let dr=null,sv=0;
+  const dims=()=>{const b=SC.bg,f=b.frames?b.frames[0].c:b.img,iw=f.width||f.naturalWidth,ih=f.height||f.naturalHeight,s=Math.max(CW/iw,CH/ih)*b.z;return{ox:iw*s-CW,oy:ih*s-CH}};
+  cvs.style.touchAction="none";cvs.onpointerdown=e=>{if(!SC.bg)return;dr={x:e.clientX,y:e.clientY,px:SC.bg.px,py:SC.bg.py};cvs.setPointerCapture(e.pointerId);cvs.style.cursor="grabbing"};
+  cvs.onpointermove=e=>{if(!dr)return;const k=CW/cvs.getBoundingClientRect().width,d=dims(),dx=(e.clientX-dr.x)*k,dy=(e.clientY-dr.y)*k;
+    if(d.ox>1)SC.bg.px=Math.min(1,Math.max(0,dr.px-dx/d.ox));if(d.oy>1)SC.bg.py=Math.min(1,Math.max(0,dr.py-dy/d.oy));if(!SC.bg.frames)loop()};
+  cvs.onpointerup=cvs.onpointercancel=()=>{if(dr){dr=null;cvs.style.cursor="grab";saveBg()}};
+  q("#scz").oninput=e=>{SC.bg.z=e.target.value/100;if(!SC.bg.frames)loop();clearTimeout(sv);sv=setTimeout(saveBg,300)};
+  q("#scf").onchange=e=>{const f=e.target.files[0];e.target.value="";if(f)setBg(f)};
+  loop();await restoreBg();if(SC){loop();refresh()}
+};
+{const _d=drawD;drawD=function(){_d.apply(this,arguments);try{const r=document.querySelector("#modal .row");const b=r&&r.querySelector('[data-a="doneD"]');
+  if(b&&!r.querySelector('[data-a="shareD"]')){const s=document.createElement("button");s.dataset.a="shareD";s.textContent="Share card";s.title="Make a picture of this day to share";s.style.cssText="margin-right:auto;margin-left:10px";b.before(s)}}catch(e){}}}
+})();
+</script></body></html>
