@@ -1540,7 +1540,7 @@ function loop(t0){
   raf=requestAnimationFrame(step);
 }
 const PRE=[["Scrooge dive","presets/scrooge-dive.gif"],["Donald money","presets/donald-money.gif"],["Itachi","presets/itachi.gif"]];
-A.scPre=async e=>{const p=PRE[+e.dataset.v];if(!p)return;try{const r=await fetch(p[1]);if(!r.ok)throw 0;const b=await r.blob();await setBg(new File([b],p[1].split("/").pop(),{type:"image/gif"}))}catch(x){toast("Couldn\u2019t load that preset")}};
+A.scPre=async e=>{const p=PRE[+e.dataset.v];if(!p)return;try{let r=null;for(const u of [p[1],"/"+p[1],p[1].split("/").pop(),"/"+p[1].split("/").pop()]){try{const x=await fetch(u);if(x.ok&&/gif|image|octet/i.test(x.headers.get("content-type")||"gif")){r=x;break}}catch(e){}}if(!r)throw 0;const b=await r.blob();await setBg(new File([b],p[1].split("/").pop(),{type:"image/gif"}))}catch(x){toast("Couldn\u2019t load that preset")}};
 let kit=null;
 function loadKit(){return kit||(kit=new Promise((ok,no)=>{if(window.GIFKIT)return ok();const s=document.createElement("script");s.src="gifkit.js";s.onload=ok;s.onerror=()=>{kit=null;no(new Error("kit"))};document.head.appendChild(s)}))}
 async function decodeGif(buf){
@@ -1632,7 +1632,7 @@ A.shareD=async()=>{
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;align-items:center">
    <button data-a="scUp">Upload background</button><button data-a="scRm" id="scrm" hidden>Remove background</button>
    <span style="flex:1"></span><button data-a="scCopy" id="sccp">Copy</button><button class="pri" data-a="scSave" id="scsv">Save picture</button></div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center"><span class="mut" style="font-size:13px">Presets</span>${PRE.map((p,i)=>`<button data-a="scPre" data-v="${i}" title="${p[0]}" style="padding:0;width:84px;height:52px;border-radius:12px;overflow:hidden;flex:none;border:2px solid transparent"><img src="${p[1]}" alt="${p[0]}" style="width:100%;height:100%;object-fit:cover;display:block"></button>`).join("")}</div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center"><span class="mut" style="font-size:13px">Presets</span>${PRE.map((p,i)=>`<button data-a="scPre" data-v="${i}" title="${p[0]}" style="padding:0;width:84px;height:52px;border-radius:12px;overflow:hidden;flex:none;border:2px solid transparent"><img src="${p[1]}" onerror="if(!this.dataset.f){this.dataset.f=1;this.src='${p[1].split("/").pop()}'}" alt="${p[0]}" style="width:100%;height:100%;object-fit:cover;display:block"></button>`).join("")}</div>
   <div id="scmv" hidden style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center"><span class="mut" style="font-size:13px">Drag the picture to choose which part shows</span><span style="flex:1"></span><span class="mut" style="font-size:13px">Zoom</span><input type="range" id="scz" min="100" max="300" value="100" style="width:160px;flex:none"></div>
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px;align-items:center"><label style="display:flex;gap:8px;align-items:center;margin:0;cursor:pointer;width:auto;white-space:nowrap;flex:none"><input type="checkbox" id="scon" style="width:auto;margin:0;flex:none"><span style="white-space:nowrap">Show a discount code</span></label>
    <input id="scv" maxlength="20" placeholder="Code, e.g. WILL10" autocapitalize="characters" style="max-width:190px;text-transform:uppercase"><span class="mut" style="font-size:12px">Shows \u201cUse code \u2026 for 10% off\u201d on the card.</span></div>
