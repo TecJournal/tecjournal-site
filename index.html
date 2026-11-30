@@ -438,7 +438,7 @@ html .rb::after{content:attr(data-tip);font-size:16px;font-weight:500;letter-spa
 .prow .seg.segm>button{padding:9px 9px!important;font-size:12.5px!important;flex:1 1 auto}.prow .seg.segm{flex-wrap:wrap;border-radius:26px;overflow:visible;max-width:100%}.segm .mp{width:100%;margin:4px 0 0;padding:6px 0 0;gap:6px}.segm .mp::before{left:10px;right:10px;top:0;bottom:auto;width:auto;height:1px}.segm .mp select{flex:1 1 0;min-width:0;padding:9px 26px 9px 14px;font-size:13px}.segm .mp select[data-mp="m"]{flex:1.6 1 0}.segm .mp button{flex:0 0 auto;font-size:13px}
 .main .seg{max-width:100%;overflow-x:auto;scrollbar-width:none}.main .seg button{white-space:nowrap;padding-left:12px;padding-right:12px;font-size:13px}
 }
-</style><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script></head>
+</style><script>try{var _r=new URLSearchParams(location.search).get("ref");if(_r&&/^[A-Za-z0-9_-]{2,32}$/.test(_r)){var _o=localStorage.getItem("tj-ref");if(_o&&_o.toLowerCase()!==_r.toLowerCase())localStorage.removeItem("tj-ref-done");localStorage.setItem("tj-ref",_r.toUpperCase())}}catch(e){}</script><script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script><script defer src="/_vercel/insights/script.js"></script></head>
 <body>
 <div id="drag"></div>
 <div id="lp" hidden><div class="lp-shell">
@@ -1042,7 +1042,7 @@ async function cloudSignOut(){try{await sb.auth.signOut({scope:"local"})}catch(e
 var PLAN={on:false,pro:true,until:null};
 function planRow(){if(!PLAN.on||!SU)return "";const d=PLAN.until?new Date(PLAN.until).toLocaleDateString():"";return `<div class="row" style="margin-top:14px"><div><b>Plan</b><div class="mut" style="font-size:12px;max-width:300px">${PLAN.pro?"Tec Journal Pro"+(d?" until "+d:""):"No active plan"}</div></div>${window.PORTAL_URL?`<a class="sup-a" href="${window.PORTAL_URL}" target="_blank" rel="noopener">Manage subscription</a>`:""}</div>`}
 function hidePw(){const e=document.getElementById("pw");if(e)e.remove()}
-function showPw(){if(document.getElementById("pw"))return;const em=(SU&&SU.email)||"",co=window.CHECKOUT_URL?window.CHECKOUT_URL+(window.CHECKOUT_URL.includes("?")?"&":"?")+(/stripe\.com/.test(window.CHECKOUT_URL)?"prefilled_email=":"customer_email=")+encodeURIComponent(em):"";
+function showPw(){if(document.getElementById("pw"))return;const em=(SU&&SU.email)||"",co=window.CHECKOUT_URL?window.CHECKOUT_URL+(window.CHECKOUT_URL.includes("?")?"&":"?")+(/stripe\.com/.test(window.CHECKOUT_URL)?"prefilled_email=":"customer_email=")+encodeURIComponent(em)+(/stripe\.com/.test(window.CHECKOUT_URL)?(function(){try{var r=localStorage.getItem("tj-ref");return r?"&prefilled_promo_code="+encodeURIComponent(r):""}catch(e){return ""}})():""):"";
  const d=document.createElement("div");d.id="pw";d.className="pw";
  d.innerHTML=`<div class="pw-c"><h2>Start your free trial</h2><p>Tec Journal is ${window.PRICE_TEXT||"€14.99"} a month, with a 3-day free trial. Cancel anytime. Your journal stays safe on your account.</p>${co?`<a class="pw-b" href="${co}" target="_blank" rel="noopener">Start free trial</a><button class="pw-b g" id="pw-ref">I have subscribed, refresh</button>`:`<p>Subscriptions open soon.</p>`}<div class="pw-r"><input id="pw-code" placeholder="Have a code?" autocomplete="off" spellcheck="false"><button id="pw-go">Redeem</button></div><div class="pw-m" id="pw-m"></div><button class="pw-l" id="pw-out">Log out</button></div>`;
  document.body.appendChild(d);const m=t=>{const x=document.getElementById("pw-m");x.textContent=t;x.className="pw-m er"};
@@ -1448,4 +1448,5 @@ var empt=0,tries=0,iv=setInterval(function(){tries++;check();if(g(K1)===(cur()||
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&document.getElementById("upc")&&!document.getElementById("modal"))close(true)});
 if(typeof A!=="undefined"){A.updtog=function(){if(g(K2)==="1"){p(K2,null)}else{p(K2,"1");close(true)}if(typeof drawO==="function"&&document.getElementById("modal"))drawO()};A.updshow=function(){var c=document.getElementById("upc");if(c)c.remove();show(true);if(typeof closeM==="function")closeM()}}
 })();
-</script></body></html>
+</script><script>/* affiliate referral: attach once per new account */
+{const _e=enterCloud;enterCloud=async function(u,n){await _e(u,n);try{const r=localStorage.getItem("tj-ref");if(r&&sb&&SU&&localStorage.getItem("tj-ref-done")!==r){const{data,error}=await sb.rpc("set_referral",{p_code:r});if(!error&&typeof data==="boolean")localStorage.setItem("tj-ref-done",r)}}catch(e){}}}</script></body></html>

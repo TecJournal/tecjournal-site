@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Tec Journal Admin</title>
+<link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="fonts.css">
+<style>
+:root{--bg:#eceef3;--card:#fff;--ink:#14171a;--mut:#5f6774;--line:#e1e4ea;--acc:#6c4cff;--ok:#1f9d55;--bad:#d64545}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;padding:24px 16px 60px}
+.w{max-width:980px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}.mut{color:var(--mut)}
+.card{background:var(--card);border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 1px 2px rgba(20,23,26,.05)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.num{text-align:right}
+.sc{overflow-x:auto}
+button,input{font:inherit}button{border:0;border-radius:999px;padding:8px 14px;background:var(--ink);color:#fff;cursor:pointer}
+button.g{background:#eceef3;color:var(--ink)}button.p{background:var(--acc)}button:disabled{opacity:.5;cursor:default}
+input{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;min-width:0}
+.f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.f input{flex:1 1 150px}
+.tag{display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;background:#eceef3}.tag.on{background:#e3f5ea;color:var(--ok)}.tag.off{background:#fbe6e6;color:var(--bad)}
+.big{font-size:22px;font-weight:600}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1 1 140px}
+#msg{color:var(--bad);margin:8px 0}a{color:var(--acc)}
+</style></head><body><div class="w">
+<h1>Affiliates</h1><div class="mut">Only you can see this page. Amounts exclude VAT.</div>
+<div id="out"></div>
+</div>
+<script src="config.js"></script><script src="supabase.js"></script>
+<script>
+const out=document.getElementById("out");
+const S=window.SUPA||{};
+const sb=window.supabase.createClient(S.url,S.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=c=>"€"+(Number(c||0)/100).toFixed(2);
+let sel=null;
+async function boot(){
+  const{data:{session}}=await sb.auth.getSession();
+  if(!session){out.innerHTML='<div class="card">You are not logged in here. <a href="/">Log in on tecjournal.app</a> with your admin account, then come back to this page.</div>';return}
+  const{data,error}=await sb.rpc("admin_summary");
+  if(error){
+    const na=/not_admin/.test(error.message||"");
+    out.innerHTML='<div class="card">'+(na?'This account is not an admin.<br><span class="mut">Logged in as '+esc(session.user.email)+'<br>User id: '+esc(session.user.id)+'</span>':'Error: '+esc(error.message))+'</div>';return}
+  render(data||[]);
+}
+function render(rows){
+  const tot=rows.reduce((a,r)=>({e:a.e+Number(r.earned_cents),p:a.p+Number(r.paid_cents),o:a.o+Number(r.owed_cents),s:a.s+Number(r.signups),c:a.c+Number(r.paying)}),{e:0,p:0,o:0,s:0,c:0});
+  let h='<div class="card"><div class="row"><div><div class="mut">Owed now</div><div class="big">'+eur(tot.o)+'</div></div><div><div class="mut">Paid out</div><div class="big">'+eur(tot.p)+'</div></div><div><div class="mut">Signups</div><div class="big">'+tot.s+'</div></div><div><div class="mut">Paying</div><div class="big">'+tot.c+'</div></div></div></div>';
+  h+='<div class="card sc"><table><tr><th>Affiliate</th><th>Code</th><th class="num">Rate</th><th class="num">Signups</th><th class="num">Paying</th><th class="num">Earned</th><th class="num">Owed</th><th></th></tr>';
+  if(!rows.length)h+='<tr><td colspan="8" class="mut">No affiliates yet. Add one below.</td></tr>';
+  for(const r of rows){
+    h+='<tr><td><b>'+esc(r.name)+'</b><div class="mut" style="font-size:12px">'+esc(r.contact||"")+'</div></td><td>'+esc(r.code)+' <span class="tag '+(r.active?'on':'off')+'">'+(r.active?'active':'off')+'</span></td><td class="num">'+Math.round(r.rate*100)+'%</td><td class="num">'+r.signups+'</td><td class="num">'+r.paying+'</td><td class="num">'+eur(r.earned_cents)+'</td><td class="num"><b>'+eur(r.owed_cents)+'</b></td><td class="num"><button class="g" data-v="'+esc(r.code)+'">Details</button></td></tr>';
+  }
+  h+='</table></div>';
+  h+='<div class="card"><b>Add affiliate</b><div class="f" style="margin-top:10px"><input id="n" placeholder="Name"><input id="c" placeholder="Code, e.g. OLLI" maxlength="32"><input id="k" placeholder="PayPal or crypto"><input id="r" value="20" style="max-width:80px" inputmode="numeric" title="Commission %"><button class="p" id="add">Add</button></div><div id="msg"></div><div class="mut" style="font-size:13px">Link: tecjournal.app/?ref=CODE. Also create a matching promotion code in Stripe with the same text.</div></div>';
+  h+='<div id="det"></div>';
+  out.innerHTML=h;
+  out.querySelectorAll("[data-v]").forEach(b=>b.onclick=()=>detail(b.dataset.v,rows.find(x=>x.code===b.dataset.v)));
+  document.getElementById("add").onclick=add;
+  if(sel){const r=rows.find(x=>x.code===sel);if(r)detail(sel,r)}
+}
+async function add(){
+  const m=document.getElementById("msg");m.textContent="";
+  const code=document.getElementById("c").value.trim().toUpperCase(),name=document.getElementById("n").value.trim(),contact=document.getElementById("k").value.trim(),pct=Number(document.getElementById("r").value);
+  if(!/^[A-Z0-9_-]{2,32}$/.test(code)){m.textContent="Code: 2-32 letters or numbers.";return}
+  if(!name){m.textContent="Enter a name.";return}
+  if(!(pct>0&&pct<=100)){m.textContent="Rate must be 1-100.";return}
+  const{error}=await sb.rpc("admin_add_affiliate",{p_code:code,p_name:name,p_contact:contact,p_rate:pct/100});
+  if(error){m.textContent=/duplicate/.test(error.message)?"That code already exists.":error.message;return}
+  sel=code;boot();
+}
+async function detail(code,r){
+  sel=code;
+  const{data,error}=await sb.rpc("admin_commissions",{p_code:code});
+  const d=document.getElementById("det");if(!d)return;
+  if(error){d.innerHTML='<div class="card">'+esc(error.message)+'</div>';return}
+  let h='<div class="card"><div class="f" style="justify-content:space-between"><div><b>'+esc(r.name)+'</b> <span class="mut">tecjournal.app/?ref='+esc(code)+'</span></div><div class="f"><button class="g" id="tg">'+(r.active?'Switch off':'Switch on')+'</button><button class="p" id="mp"'+(Number(r.owed_cents)>0?'':' disabled')+'>Mark '+eur(r.owed_cents)+' as paid</button></div></div>';
+  h+='<div class="sc"><table style="margin-top:10px"><tr><th>Date</th><th>Customer</th><th class="num">Paid (ex VAT)</th><th class="num">Commission</th><th>Status</th></tr>';
+  if(!data.length)h+='<tr><td colspan="5" class="mut">No payments yet.</td></tr>';
+  for(const c of data){const net=c.commission_cents-c.reversed_cents;
+    h+='<tr><td>'+esc(new Date(c.created_at).toLocaleDateString())+'</td><td>'+esc(c.email||"")+'</td><td class="num">'+eur(c.amount_cents)+'</td><td class="num">'+eur(net)+(c.reversed_cents?' <span class="mut">(refund)</span>':'')+'</td><td><span class="tag '+(c.paid?'on':'')+'">'+(c.paid?'paid':'owed')+'</span></td></tr>'}
+  h+='</table></div></div>';
+  d.innerHTML=h;
+  document.getElementById("tg").onclick=async()=>{await sb.rpc("admin_set_active",{p_code:code,p_active:!r.active});boot()};
+  document.getElementById("mp").onclick=async()=>{if(!confirm("Mark "+eur(r.owed_cents)+" as paid to "+r.name+"?"))return;const{error}=await sb.rpc("admin_mark_paid",{p_code:code});if(error)alert(error.message);boot()};
+}
+boot();
+</script></body></html>
