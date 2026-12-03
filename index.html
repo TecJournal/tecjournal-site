@@ -736,6 +736,9 @@ function convRow(r,x){const g=k=>{const c=x.map[k];return c===""||c==null?"":nc(
  const t=norm({jr:x.jr,date:dt.date,time:dt.time,title:g("title"),acct:acv,rating:g("rating"),inst:g("inst").toUpperCase()||"NQ",model:g("model"),dir:dfix||"Long",tf:g("tf"),result:res,po3:splitM(g("po3")),conf:splitM(g("conf")),mistakes:splitM(g("mistakes")),rr,pnl:pn,notes:g("notes")});
  if(x.keep){const used=Object.values(x.map),ex=[];x.files[x.idx].headers.forEach((h,i)=>{if(used.includes(i))return;const v=nc(r[i]);if(v)ex.push(h+": "+v)});if(ex.length)t.notes=(t.notes?t.notes+"\n\n":"")+ex.join("\n")}
  return t}
+function dupKey(t){return[t.jr,t.date,t.time||"",String(t.inst||"").toUpperCase(),t.dir,t.time?"":Math.round((+t.rr||0)*100)+"|"+Math.round((+t.pnl||0)*100)].join("|")}
+function freshOf(out){const have={};for(const y of T){const k=dupKey(y);have[k]=(have[k]||0)+1}const ids=new Set(T.map(y=>y.id)),res=[];
+ for(const t of out){const k=dupKey(t);if(ids.has(t.id)){if(have[k]>0)have[k]--;continue}if(have[k]>0){have[k]--;continue}res.push(t)}return res}
 function convAll(x){const f=x.files[x.idx],out=[],seen={};let bad=0;
  for(const r of f.rows.slice(1)){if(!r.some(c=>String(c).trim()))continue;const t=convRow(r,x);if(!t){bad++;continue}
   const h=hsh([x.jr,t.date,t.time,t.title,t.model,t.dir,t.tf,t.po3.join("+"),t.result,t.rr].join("|"));seen[h]=(seen[h]||0)+1;t.id="n"+h+(seen[h]>1?"-"+seen[h]:"");out.push(t)}
@@ -747,14 +750,14 @@ async function nLoad(file){try{let fs=[];if(/\.zip$/i.test(file.name))fs=await u
  NI.files=fs;NI.idx=0;NI.map=autoMap(fs[0]);NI.err=""}catch(err){NI.err=err&&err.message?err.message:"That file couldn’t be read. Export the database from Notion as CSV and try again."}drawN()}
 function drawN(){const x=NI;let body;
  if(!x.files){body=`<div class="mut" style="line-height:1.65">In Notion open your <b style="color:var(--tx)">Journal</b> database, click <b style="color:var(--tx)">•••</b>, then <b style="color:var(--tx)">Export</b>, and choose <b style="color:var(--tx)">CSV</b> (or Markdown &amp; CSV, which gives a .zip). Pick that file here. Your trades, ratings, models, timeframes, PO3 times, results and R:R come across. Screenshots and page text inside Notion pages are not part of a CSV export. Notion is a trademark of Notion Labs, Inc. Tec Journal is an independent product and is not affiliated with, endorsed by or sponsored by Notion.</div><input type="file" id="nf" accept=".csv,.zip,text/csv,application/zip" style="margin-top:14px">${x.err?`<div class="loss" style="margin-top:10px">${esc(x.err)}</div>`:""}`}
- else{const f=x.files[x.idx],H=f.headers,{out,bad}=convAll(x),fresh=out.filter(t=>!T.some(y=>y.id===t.id)).length,sample=k=>{const c=x.map[k];if(c===""||c==null)return"";const r=f.rows.slice(1).find(r=>nc(r[c]));return r?nc(r[c]).slice(0,26):""};
+ else{const f=x.files[x.idx],H=f.headers,{out,bad}=convAll(x),fresh=freshOf(out).length,sample=k=>{const c=x.map[k];if(c===""||c==null)return"";const r=f.rows.slice(1).find(r=>nc(r[c]));return r?nc(r[c]).slice(0,26):""};
   body=`${x.files.length>1?`<label>File inside the export</label><select data-ncsv>${x.files.map((q,i)=>`<option value="${i}" ${i===x.idx?"selected":""}>${esc(q.name)} (${q.rows.length-1} rows)</option>`).join("")}</select>`:`<div class="mut">${esc(f.name)} · ${f.rows.length-1} rows</div>`}
   <label>Match your Notion columns to the journal fields</label><div class="scroll" style="max-height:300px;overflow:auto"><table><tbody>${NFL.map(([k,l])=>`<tr><td>${l}</td><td><select data-nm="${k}"><option value="">— none —</option>${H.map((h,i)=>`<option value="${i}" ${x.map[k]===i?"selected":""}>${esc(h)}</option>`).join("")}</select></td><td class="mut">${esc(sample(k))}</td></tr>`).join("")}</tbody></table></div>
   <div class="g2" style="margin-top:6px"><div><label>Import into</label><div class="seg">${["live","backtest"].map(v=>`<button data-a="njr" data-v="${v}" class="${x.jr===v?"on":""}">${v==="live"?"Live journal":"Backtest journal"}</button>`).join("")}</div></div><div><label>Year (for dates that have no year)</label><input type="number" data-nyear value="${x.year}"></div></div>
   <label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" data-nkeep ${x.keep?"checked":""} style="width:auto"> Keep my other Notion columns in each trade’s notes</label>
   <label>Preview</label>${out.length?`<div class="scroll"><table><thead><tr><th>Date</th><th>Time</th><th>Model</th><th>L/S</th><th>TF</th><th>Result</th><th>R</th></tr></thead><tbody>${out.slice(0,5).map(t=>`<tr><td>${t.date}</td><td>${t.time}</td><td>${esc(t.model)}</td><td>${esc(t.dir)}</td><td>${esc(t.tf)}</td><td>${esc(t.result)}</td><td class="${c(t.rr)}">${fR(t.rr)}</td></tr>`).join("")}</tbody></table></div>`:`<div class="loss">No readable dates found. Pick the column that holds the trade date above.</div>`}
   <div class="mut" style="margin-top:8px">${out.length} trades ready${bad?` · ${bad} rows skipped (no readable date)`:""}${out.length-fresh?` · ${out.length-fresh} already imported before`:""}</div>`}
- shell(`<div class="row" style="margin-bottom:8px"><b style="font-size:16px">Import from Notion</b><button data-a="closeM">Close</button></div>${body}${x.files?`<div class="row" style="margin-top:18px"><button data-a="nimp">Start over</button><button class="pri" data-a="nimport">Import ${convAll(x).out.filter(t=>!T.some(y=>y.id===t.id)).length} trades</button></div>`:""}`)}
+ shell(`<div class="row" style="margin-bottom:8px"><b style="font-size:16px">Import from Notion</b><button data-a="closeM">Close</button></div>${body}${x.files?`<div class="row" style="margin-top:18px"><button data-a="nimp">Start over</button><button class="pri" data-a="nimport">Import ${freshOf(convAll(x).out).length} trades</button></div>`:""}`)}
 document.addEventListener("change",async e=>{const el=e.target;if(M?.type!=="nimp"||!NI)return;
  if(el.id==="nf"&&el.files[0]){const f=el.files[0];el.value="";await nLoad(f)}
  else if(el.dataset.nm!==undefined){NI.map[el.dataset.nm]=el.value===""?"":+el.value;drawN()}
@@ -824,7 +827,7 @@ function openSK2(s,bg,idx,W,H,tg){SK={s,idx,W,H,target:tg,hist:[],col:"#e9ecf2",
 /* actions */
 const A={
  noop:()=>{},nimp:()=>{NI={files:null,idx:0,map:{},jr:J,year:new Date().getFullYear(),keep:false,err:""};M={type:"nimp"};drawN()},njr:e=>{NI.jr=e.dataset.v;drawN()},
- nimport:async()=>{const{out}=convAll(NI);let add=0,skip=0;for(const t of out){if(T.some(y=>y.id===t.id)){skip++;continue}for(const f of["acct","rating","inst","model","dir","tf","result"])if(t[f]&&!O[f].includes(t[f]))O[f].push(t[f]);for(const f of["po3","conf","mistakes"])t[f].forEach(v=>{if(!O[f].includes(v))O[f].push(v)});T.push(t);await saveT(t);add++}await saveO();closeM();NI=null;render();toast("Imported "+add+" trades"+(skip?" ("+skip+" were already there)":""))},
+ nimport:async()=>{const{out}=convAll(NI),fr=freshOf(out);let add=0,skip=out.length-fr.length;for(const t of fr){for(const f of["acct","rating","inst","model","dir","tf","result"])if(t[f]&&!O[f].includes(t[f]))O[f].push(t[f]);for(const f of["po3","conf","mistakes"])t[f].forEach(v=>{if(!O[f].includes(v))O[f].push(v)});T.push(t);await saveT(t);add++}await saveO();closeM();NI=null;render();toast("Imported "+add+" trades"+(skip?" ("+skip+" were already there)":""))},
  newA:()=>{M={type:"acct",d:normA({}),isNew:true};drawA()},openA:e=>{M={type:"acct",d:JSON.parse(JSON.stringify(normA(AC.find(x=>x.id===e.dataset.v)))),isNew:false};drawA()},
  aflt:e=>{af[e.dataset.f]=e.dataset.v;render()},addpay:()=>{M.d.payouts.push({id:"p"+Date.now(),date:today(),amt:0});drawA()},rmpay:e=>{M.d.payouts.splice(+e.dataset.v,1);drawA()},
  ainst:()=>{const d=M.d;d.instant=!d.instant;drawA()},
@@ -1425,7 +1428,8 @@ document.addEventListener("focusout",function(e){var t=e.target;if(!t||t.id!=="t
 /* UPDATE NOTES: add a new entry at the TOP of this list each release. A new "v" shows the pop-up again. */
 window.UPDATES=[
  {v:"2026-12-03",title:"What's new",items:[
-  "Delete trades: in Manage your account, the new Delete trades tab clears all Live or all Backtest trades, with three confirmations so it can't happen by accident"
+  "Delete trades: in Manage your account, the new Delete trades tab clears all Live or all Backtest trades, with three confirmations so it can't happen by accident",
+  "CSV import no longer adds trades you already imported, even if you changed them in the journal"
  ]},
  {v:"2026-12-01",title:"What's new",items:[
   "Share card: open any day and press Share card to get a picture of your daily PnL, win rate and trades to post",
