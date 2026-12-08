@@ -1148,6 +1148,10 @@ async function planCheck(){
   if(!ok){PLAN={on:false,pro:true};hidePw();return}}
  const pro=!!(until&&new Date(until)>new Date());PLAN={on:true,pro:pro,until:until};if(pro)hidePw();else showPw()}
 {const _ec=enterCloud;enterCloud=async function(u,n){await _ec(u,n);try{await planCheck()}catch(e){}};
+/* last active ping: at most once an hour */
+(function(){const K="tj-la-";function ping(){try{if(!sb||!SU)return;const k=K+SU.id,t=+LS.g(k)||0;if(Date.now()-t<36e5)return;sb.rpc("ping_active").then(function(r){if(r&&!r.error)LS.s(k,String(Date.now()))},function(){})}catch(e){}}
+const _pc=planCheck;planCheck=async function(){try{await _pc()}finally{ping()}};
+setInterval(ping,6e5);document.addEventListener("visibilitychange",function(){if(!document.hidden)ping()})})();
  setInterval(()=>{try{if(SU)planCheck()}catch(e){}},600000);window.addEventListener("focus",()=>{try{if(SU&&PLAN.on&&!PLAN.pro)planCheck()}catch(e){}})}
 const _lo=A.logout;
 if(CLOUD){A.logout=async()=>{try{await syncNow()}catch(e){}await cloudSignOut();return _lo()};

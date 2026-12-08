@@ -3,13 +3,13 @@
 <meta name="robots" content="noindex,nofollow"><title>Tec Journal Admin</title>
 <link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="fonts.css">
 <style>
-:root{--bg:#eceef3;--card:#fff;--ink:#14171a;--mut:#5f6774;--line:#e1e4ea;--acc:#6c4cff;--ok:#1f9d55;--bad:#d64545}
+:root{--bg:#e6e6e6;--card:#fff;--ink:#141414;--mut:#666;--line:#e4e4e4;--acc:#2b2b2b;--ok:#1f9d55;--bad:#d64545}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;padding:24px 16px 60px}
 .w{max-width:980px;margin:0 auto}h1{font-size:26px;margin:0 0 4px}.mut{color:var(--mut)}
 .card{background:var(--card);border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 1px 2px rgba(20,23,26,.05)}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-weight:600;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.04em}.num{text-align:right}
-.sc{overflow-x:auto}
+.sc{overflow-x:auto}.bar{display:inline-block;width:70px;height:6px;border-radius:9px;background:#eee;vertical-align:middle;margin-left:8px;overflow:hidden}.bar i{display:block;height:100%;background:#2b2b2b}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ccc;margin-right:7px}.dot.on{background:var(--ok)}.dot.wk{background:#e5a000}
 button,input{font:inherit}button{border:0;border-radius:999px;padding:8px 14px;background:var(--ink);color:#fff;cursor:pointer}
 button.g{background:#eceef3;color:var(--ink)}button.p{background:var(--acc)}button:disabled{opacity:.5;cursor:default}
 input{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;min-width:0}
@@ -18,8 +18,8 @@ input{border:1px solid var(--line);border-radius:12px;padding:9px 12px;backgroun
 .big{font-size:22px;font-weight:600}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1 1 140px}
 #msg{color:var(--bad);margin:8px 0}a{color:var(--acc)}
 </style></head><body><div class="w">
-<h1>Affiliates</h1><div class="mut">Only you can see this page. Amounts exclude VAT.</div>
-<div id="out"></div>
+<h1>Admin</h1><div class="mut">Only you can see this page. Affiliate amounts exclude VAT.</div>
+<div id="usr"></div><h1 style="font-size:22px;margin-top:28px">Affiliates</h1><div id="out"></div>
 </div>
 <script src="config.js"></script><script src="supabase.js"></script>
 <script>
@@ -37,7 +37,23 @@ async function boot(){
     const na=/not_admin/.test(error.message||"");
     out.innerHTML='<div class="card">'+(na?'This account is not an admin.<br><span class="mut">Logged in as '+esc(session.user.email)+'<br>User id: '+esc(session.user.id)+'</span>':'Error: '+esc(error.message))+'</div>';return}
   render(data||[]);
+  const u=await sb.rpc("admin_users");
+  const box=document.getElementById("usr");
+  if(box)box.innerHTML=u.error?'<div class="card">Could not load users: '+esc(u.error.message)+'</div>':users(u.data||[]);
 }
+const ago=t=>{if(!t)return"never";const s=(Date.now()-new Date(t))/1000;if(s<90)return"just now";if(s<3600)return Math.round(s/60)+" min ago";if(s<86400)return Math.round(s/3600)+" h ago";const d=Math.round(s/86400);return d+(d===1?" day ago":" days ago")};
+const sz=b=>{b=Number(b||0);return b<1024?b+" B":b<1048576?(b/1024).toFixed(b<10240?1:0)+" KB":(b/1048576).toFixed(2)+" MB"};
+const left=(u,src)=>{if(!u)return'<span class="mut">no plan</span>';const d=new Date(u),n=(d-Date.now())/864e5;if(n>3650)return'<span class="tag on">'+(src==="owner"?"owner":"lifetime")+'</span>';if(n<=0)return'<span class="tag off">expired</span>';const x=Math.ceil(n);return'<span class="tag on">'+x+(x===1?" day":" days")+' left</span> <span class="mut" style="font-size:12px">'+esc(src||"")+'</span>'};
+function users(rows){
+  const now=Date.now(),act=rows.filter(r=>r.last_active&&now-new Date(r.last_active)<7*864e5).length,tot=rows.reduce((a,r)=>a+Number(r.bytes||0),0),mx=Math.max(1,...rows.map(r=>Number(r.bytes||0)));
+  let h='<div class="card"><div class="row"><div><div class="mut">Users</div><div class="big">'+rows.length+'</div></div><div><div class="mut">Active in 7 days</div><div class="big">'+act+'</div></div><div><div class="mut">Total storage</div><div class="big">'+sz(tot)+'</div></div></div></div>';
+  h+='<div class="card sc"><table><tr><th>User</th><th>Last active</th><th class="num">Storage</th><th class="num">Trades</th><th class="num">Days</th><th>Plan</th><th>Joined</th></tr>';
+  if(!rows.length)h+='<tr><td colspan="7" class="mut">No users yet.</td></tr>';
+  for(const r of rows){
+    const a=r.last_active?now-new Date(r.last_active):1e15,c=a<864e5?"on":a<7*864e5?"wk":"";
+    h+='<tr><td>'+esc(r.email||"")+'</td><td title="'+esc(r.last_active?new Date(r.last_active).toLocaleString():"No activity yet")+'"><span class="dot '+c+'"></span>'+ago(r.last_active)+'</td><td class="num">'+sz(r.bytes)+'<span class="bar"><i style="width:'+Math.round(Number(r.bytes||0)/mx*100)+'%"></i></span></td><td class="num">'+r.trades+'</td><td class="num">'+r.days+'</td><td>'+left(r.pro_until,r.plan_source)+'</td><td class="mut" title="Last login: '+esc(r.last_sign_in?new Date(r.last_sign_in).toLocaleString():"never")+'">'+esc(new Date(r.created_at).toLocaleDateString())+'</td></tr>'}
+  h+='</table></div><div class="mut" style="font-size:13px;margin:-6px 4px 0">Last active means the last time the journal was opened or synced, not the last login. Storage is the size of their synced data in the cloud.</div>';
+  return h}
 function render(rows){
   const tot=rows.reduce((a,r)=>({e:a.e+Number(r.earned_cents),p:a.p+Number(r.paid_cents),o:a.o+Number(r.owed_cents),s:a.s+Number(r.signups),c:a.c+Number(r.paying)}),{e:0,p:0,o:0,s:0,c:0});
   let h='<div class="card"><div class="row"><div><div class="mut">Owed now</div><div class="big">'+eur(tot.o)+'</div></div><div><div class="mut">Paid out</div><div class="big">'+eur(tot.p)+'</div></div><div><div class="mut">Signups</div><div class="big">'+tot.s+'</div></div><div><div class="mut">Paying</div><div class="big">'+tot.c+'</div></div></div></div>';
