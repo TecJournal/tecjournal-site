@@ -1508,7 +1508,7 @@ document.addEventListener("focusout",function(e){var t=e.target;if(!t||t.id!=="t
 /* UPDATE NOTES: add a new entry at the TOP of this list each release. A new "v" shows the pop-up again. */
 window.UPDATES=[
  {v:"2026-12-07",title:"What's new",items:[
-  "Portfolio: add CFDs with long or short, leverage and margin. It shows your margin plus profit or loss, and an estimated liquidation price with a warning when you get close",
+  "Portfolio: add CFDs with long or short, leverage and margin, and close them at your price and date so the result counts in your total return. It shows your margin plus profit or loss, and an estimated liquidation price with a warning when you get close",
   "Customize: delete the categories you do not use (like PO3 or Mistakes). They disappear from the trade form, filters and analytics, and you can add them back any time",
   "New look: a cleaner grey and white design across the site and the journal, with green only for profit and red for losses. If you picked your own theme or colours, they stay as you set them",
   "Homepage: hover the menu tabs for a quick preview of each section, and a new Portfolio card",
@@ -1796,7 +1796,7 @@ function cfdRow(h,q,pr){const s=h.dir==="short"?-1:1,pl=pr!=null?(pr-h.entry)*h.
 const cfdA=x=>"CFD \u00b7 "+x.h.lev+"x "+(x.h.dir==="short"?"short":"long")+(x.h.manual?" \u00b7 manual price":"");
 const cfdB=x=>x.buf!=null&&x.buf<=0?`<span style="color:var(--loss)">Liquidated</span>`:x.buf!=null&&x.buf<=5?`<span style="color:var(--loss)">\u26a0 Near liquidation ${px(x.liq)}</span>`:"Liq. "+px(x.liq);
 function rows(){
-  const r=PF.map(h=>{const q=h.manual?{name:h.sym}:PQ.q[key(h)],pr=h.manual?(+h.mp>0?+h.mp:null):(q&&q.p!=null?q.p:null),val=pr!=null?pr*h.sh:0,cost=h.avg>0?h.avg*h.sh:null;
+  const r=PF.filter(h=>!h.closed).map(h=>{const q=h.manual?{name:h.sym}:PQ.q[key(h)],pr=h.manual?(+h.mp>0?+h.mp:null):(q&&q.p!=null?q.p:null),val=pr!=null?pr*h.sh:0,cost=h.avg>0?h.avg*h.sh:null;
     if(h.type==="cfd")return cfdRow(h,q,pr);
     return{h,q,pr,val,cost,pl:cost!=null&&pr!=null?val-cost:null,day:q&&q.pc&&pr!=null?(pr-q.pc)*h.sh:null}});
   const tot=r.reduce((s,x)=>s+x.val,0);r.forEach(x=>x.pct=tot?x.val/tot*100:0);r.sort((a,b)=>b.val-a.val);r.forEach((x,i)=>x.col=COL(i));return{r,tot}}
@@ -1846,12 +1846,13 @@ window.pfHTML=function(){
   if(!PF.length)return`<div class="card pf-empty"><div class="pf-eb">${IC('<path d="M21.2 15.9A10 10 0 118 2.8"/><path d="M22 12A10 10 0 0012 2v10z"/>')}</div><h3 style="margin:14px 0 4px;font-weight:500;letter-spacing:-.02em">Your portfolio</h3><div class="mut" style="max-width:360px;margin:0 auto 16px;line-height:1.55">Add the stocks, ETFs and crypto you own to see what share of your money is in each one. Prices update while you are here.</div><button class="pri" data-a="newH">+ Add your first holding</button> <button data-a="pfimp">Import screenshot</button></div>`;
   const{r,tot}=rows(),g=groups(r,tot),dayR=r.filter(x=>x.day!=null),day=dayR.reduce((s,x)=>s+x.day,0),dayBase=dayR.reduce((s,x)=>s+x.val,0)-day;
   const pr=r.filter(x=>x.pl!=null),pl=pr.reduce((s,x)=>s+x.pl,0),cost=pr.reduce((s,x)=>s+x.cost,0);
+  const CL=PF.filter(h=>h.closed),real=CL.reduce((s,h)=>s+h.closed.pl,0),TR=pl+real,TC=cost+CL.reduce((s,h)=>s+h.margin,0),hasR=pr.length>0||CL.length>0;
   const at=PQ.at?new Date(PQ.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}):"";
   const sg=(fr,n=8)=>`<div class="sgs">${Array.from({length:n},(_,i)=>`<i class="${i<Math.round(fr*n)?"f":""}"></i>`).join("")}</div>`;
   const tiles=`<div class="tiles pf-tiles">
    <div class="tl"><div class="th2"><span class="ic">${IC(ICN.accounts)}</span><b>Portfolio value</b></div><div class="big">${usd(tot).replace(/\.\d\d$/,"")}<small>.${usd(tot).slice(-2)}</small></div><div class="mut" style="margin-top:auto;font-size:13px">${r.length} holdings${at?" · updated "+at:""}</div></div>
    <div class="tl lime"><div class="th2"><span class="ic">${IC(ICN.trend)}</span><b>Today</b></div><div class="big">${dayR.length?usd(day):"–"}</div>${sg(dayR.length&&dayBase?Math.min(1,Math.abs(day/dayBase)*20):0)}<small style="margin-top:8px">${dayR.length?pcs(dayBase?day/dayBase*100:0):"No price data yet"}</small></div>
-   <div class="tl dk"><div class="th2"><span class="ic">${IC(ICN.target)}</span><b>Total return</b></div><div class="big">${pr.length&&cost?usd(pl):"–"}</div><div style="margin-top:auto;font-size:13px;opacity:.7">${pr.length&&cost?pcs(pl/cost*100)+" on cost":"Add your buy price to see this"}</div></div></div>`;
+   <div class="tl dk"><div class="th2"><span class="ic">${IC(ICN.target)}</span><b>Total return</b></div><div class="big">${hasR&&TC?usd(TR):"–"}</div><div style="margin-top:auto;font-size:13px;opacity:.7">${hasR&&TC?pcs(TR/TC*100)+" on cost"+(CL.length?" \u00b7 incl. "+sg2(real)+" closed":""):"Add your buy price to see this"}</div></div></div>`;
   let view;
   if(PS.view==="graph")view=graph(tot);
   else if(PS.view==="pie")view=`<div class="pf-hg"><div class="pf-dw">${donut(g,tot)}<div class="pf-tip" id="pf-tip"></div></div><div class="pf-leg">${g.map(x=>`<div class="pf-lg"><i class="pf-sw" style="background:${x.col}"></i><span class="pf-ln">${esc(x.n)}</span><span class="pf-lp">${x.pct.toFixed(1)}%</span><span class="pf-bar"><i style="width:${Math.min(100,x.pct)}%;background:${x.col}"></i></span></div>`).join("")}</div></div>`;
@@ -1867,7 +1868,7 @@ window.pfHTML=function(){
    ${C.ret?`<span class="pf-c">${x.pl!=null&&x.cost?`<b class="${cls(x.pl)}">${pcs(x.pl/x.cost*100)}</b><span class="pf-s ${cls(x.pl)}">${usd(x.pl)}</span>`:`<span class="mut">–</span>`}</span>`:""}
    ${C.share?`<span class="pf-p"><b>${x.pct.toFixed(1)}%</b></span>`:""}</button>`).join("");
   const hd=`<div class="pf-r pf-hd" style="${gt}"><span>Holding</span><span>Value</span>${C.price?"<span>Price</span>":""}${C.ret?"<span>Return</span>":""}${C.share?"<span style=\"text-align:right\">Share</span>":""}</div>`;
-  return tiles+ov+`<div class="card pf-list"><div class="row" style="margin-bottom:6px"><h3 style="margin:0">Holdings</h3><div class="pf-rf"><button data-a="pfimp">Import screenshot</button><button data-a="pfref"${pfBusy?" disabled":""}>${pfBusy?"Updating…":"Refresh"}</button></div></div>${hd}${list}</div>`};
+  return tiles+ov+`<div class="card pf-list"><div class="row" style="margin-bottom:6px"><h3 style="margin:0">Holdings</h3><div class="pf-rf"><button data-a="pfimp">Import screenshot</button><button data-a="pfref"${pfBusy?" disabled":""}>${pfBusy?"Updating…":"Refresh"}</button></div></div>${hd}${list}</div>`+(CL.length?`<div class="card pf-list" style="margin-top:12px"><div class="row" style="margin-bottom:6px"><h3 style="margin:0">Closed positions</h3><span class="mut" style="font-size:13px">Total <b class="${cls(real)}">${sg2(real)}</b></span></div>${[...CL].sort((a,b)=>b.closed.at-a.closed.at).map(h=>`<button class="pf-r" style="grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)" data-a="editH" data-v="${esc(h.id)}"><span class="pf-n"><span style="min-width:0"><b>${esc(h.sym)}</b><span class="pf-s mut">${cfdA({h})}</span></span></span><span class="pf-c"><b>${px(h.closed.px)}</b><span class="pf-s mut">closed ${dstr(h.closed.at)}</span></span><span class="pf-c"><b class="${cls(h.closed.pl)}">${sg2(h.closed.pl)}</b><span class="pf-s ${cls(h.closed.pl)}">${pcs(h.closed.pl/h.margin*100)}</span></span></button>`).join("")}</div>`:"")};
 /* customize */
 A.pfv=e=>{PS.view=e.dataset.v;saveS();render()};
 A.pfr=e=>{PS.range=e.dataset.v;saveS();render()};
@@ -1883,17 +1884,17 @@ function drawS(){const ch=(k,v,l,on,sw)=>`<button class="chip ${on?"on":""}" dat
    <label>Sort holdings by</label><div>${[["value","Value"],["ret","Return"],["name","Name"]].map(([k,l])=>ch("sort",k,l,PS.sort===k)).join("")}</div>`)}
 async function snapH(){const{tot}=rows();if(!(tot>0))return;const l=PH[PH.length-1];if(l&&Date.now()-l.t<30*60000)return;PH.push({t:Date.now(),v:Math.round(tot*100)/100});if(PH.length>3000)PH=PH.slice(-3000);if(idb)try{await p(tx("meta","readwrite").put(PH,"pfhist"))}catch(e){}}
 async function refresh(force){
-  if(pfBusy||!PF.some(h=>!h.manual))return;if(!force&&Date.now()-PQ.at<4*60000)return;
+  if(pfBusy||!PF.some(h=>!h.manual&&!h.closed))return;if(!force&&Date.now()-PQ.at<4*60000)return;
   if(!online()){pfErr="Log in to your account to load live prices.";if(page==="portfolio")render();return}
   pfBusy=true;pfErr="";if(page==="portfolio")render();
-  try{const{data,error}=await invoke({symbols:[...new Set(PF.filter(h=>!h.manual).map(key))]});if(error)throw error;
+  try{const{data,error}=await invoke({symbols:[...new Set(PF.filter(h=>!h.manual&&!h.closed).map(key))]});if(error)throw error;
     if(data&&data.quotes){PQ={q:Object.assign({},PQ.q,data.quotes),at:Date.now()};try{localStorage.setItem("tj-pq",JSON.stringify(PQ))}catch(e){}snapH()}}
   catch(e){console.error(e);pfErr="Couldn’t update prices right now. Showing the last prices."}
   pfBusy=false;if(page==="portfolio")render()}
 window.pfRefresh=refresh;
 A.pfref=()=>refresh(true);
 A.newH=()=>{M={type:"hold",d:{id:null,type:"stock",sym:"",sh:"",avg:""},err:""};drawH()};
-A.editH=e=>{const h=PF.find(x=>x.id===e.dataset.v);if(!h)return;if(h.type==="cfd"){M={type:"hold",d:{id:h.id,type:"cfd",sym:h.sym,dir:h.dir,lev:String(h.lev),avg:String(h.entry),sh:String(+h.margin.toFixed(2)),cm:"margin",manual:!!h.manual,mp:h.manual?String(h.mp||""):""},err:"",cd:false};drawH();return}M={type:"hold",d:{...h,sh:String(h.sh),avg:h.avg>0?String(h.avg):"",mp:h.manual?String(h.mp||""):""},err:"",cd:false};drawH()};
+A.editH=e=>{const h=PF.find(x=>x.id===e.dataset.v);if(!h)return;if(h.closed){M={type:"hold",d:{id:h.id,type:"cfd",viewClosed:true},err:"",cd:false};drawH();return}if(h.type==="cfd"){M={type:"hold",d:{id:h.id,type:"cfd",sym:h.sym,dir:h.dir,lev:String(h.lev),avg:String(h.entry),sh:String(+h.margin.toFixed(2)),cm:"margin",manual:!!h.manual,mp:h.manual?String(h.mp||""):""},err:"",cd:false};drawH();return}M={type:"hold",d:{...h,sh:String(h.sh),avg:h.avg>0?String(h.avg):"",mp:h.manual?String(h.mp||""):""},err:"",cd:false};drawH()};
 function grab(){const d=M.d;if($("#h-m"))d.mp=$("#h-m").value;if($("#h-l"))d.lev=$("#h-l").value;d.sym=($("#h-s")?.value||"").toUpperCase().replace(d.type==="cfd"?/[^A-Z0-9.\-=^]/g:/[^A-Z0-9.\-]/g,"");d.sh=$("#h-n")?.value||"";d.avg=$("#h-a")?.value||""}
 A.hmanual=()=>{grab();M.d.manual=true;M.err="";drawH()};
 A.htype=e=>{grab();M.d.type=e.dataset.v;if(e.dataset.v==="cfd"){M.d.dir=M.d.dir||"long";M.d.lev=M.d.lev||"10";M.d.cm=M.d.cm||"margin";M.d.sh="";M.d.avg=""}M.err="";drawH()};
@@ -1902,7 +1903,32 @@ const MKT=[["Nasdaq 100","NQ=F"],["S&P 500","ES=F"],["Gold","GC=F"],["Oil","CL=F
 function cfdCalc(d){const lev=num(d.lev),en=num(d.avg),amt=num(d.sh);if(!(lev>=1)||!(en>0)||!(amt>0))return null;const margin=d.cm==="size"?amt/lev:amt,size=margin*lev,s=d.dir==="short"?-1:1;return{margin,size,units:size/en,liq:en*(1-s/lev),lev,en,s}}
 function cfdSum(d){const c=cfdCalc(d);if(!c)return`<span class="mut">Fill in the price, leverage and amount to see your margin and liquidation price.</span>`;
   return`<div class="pf-cs"><span>Margin<b>${usd(c.margin)}</b></span><span>Position size<b>${usd(c.size)}</b></span><span>Units<b>${fmtN(+c.units.toFixed(6))}</b></span><span>Liquidation price<b style="color:var(--loss)">${px(c.liq)}</b></span></div><div class="mut" style="font-size:12px;margin-top:10px;line-height:1.5">An estimate. Your broker may close the trade earlier because of fees and maintenance margin.</div>`}
-function drawC(){const d=M.d,isNew=!d.id,dir=d.dir==="short"?"short":"long",cm=d.cm==="size"?"size":"margin";
+const sg2=v=>(v>0?"+":"")+usd(v);
+const dstr=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
+const todayS=()=>{const t=new Date();return t.getFullYear()+"-"+String(t.getMonth()+1).padStart(2,"0")+"-"+String(t.getDate()).padStart(2,"0")};
+const cpl=(h,p)=>Math.max(-h.margin,(p-h.entry)*h.sh*(h.dir==="short"?-1:1));
+function resHTML(h,p){if(!(p>0))return`<span class="mut">Enter the price you closed at to see your result.</span>`;const pl=cpl(h,p);return`<div class="pf-cs"><span>Result<b class="${cls(pl)}">${sg2(pl)}</b></span><span>On your margin<b class="${cls(pl)}">${pcs(pl/h.margin*100)}</b></span></div>`}
+A.cclose=()=>{grab();const h=PF.find(x=>x.id===M.d.id);if(!h)return;const q=PQ.q[key(h)],cur=h.manual?+h.mp:(q&&q.p!=null?q.p:0);M={type:"hold",d:{id:h.id,type:"cfd",closing:true,cpx:cur>0?String(cur):"",cdate:todayS()},err:"",cd:false};drawH()};
+A.cback=()=>A.editH({dataset:{v:M.d.id}});
+A.cdone=()=>{const h=PF.find(x=>x.id===M.d.id);if(!h)return;const p=num($("#c-px")?.value||""),ds=$("#c-d")?.value||"",err=m=>{M.err=m;const e=$("#h-er");if(e)e.textContent=m};
+  if(!(p>0))return err("Enter the price you closed at.");const at=new Date(ds+"T12:00:00").getTime();if(!ds||isNaN(at))return err("Pick the date you closed it.");if(ds>todayS())return err("The date can\u2019t be in the future.");
+  const pl=cpl(h,p);h.closed={px:p,at,pl};persist();closeM();render();toast("Position closed \u00b7 "+sg2(pl))};
+A.creopen=()=>{const h=PF.find(x=>x.id===M.d.id);if(h){delete h.closed;persist()}closeM();render();toast("Position reopened")};
+function drawX(){const d=M.d,h=PF.find(x=>x.id===d.id);if(!h)return closeM();
+  shell(`<div class="row" style="margin-bottom:12px"><b style="font-size:16px">Close ${esc(h.sym)} CFD</b><button data-a="cback">Back</button></div>
+  <div class="mut" style="font-size:13px;line-height:1.5">${cfdA({h})} \u00b7 entry ${px(h.entry)} \u00b7 margin ${usd(h.margin)}</div>
+  <label>Close price in $</label><input class="pf-num" id="c-px" value="${esc(d.cpx)}" inputmode="decimal" placeholder="21,800" autocomplete="off">
+  <label>Date you closed it</label><input type="date" id="c-d" value="${esc(d.cdate)}" max="${todayS()}">
+  <div class="pf-cb" id="c-res">${resHTML(h,num(d.cpx))}</div>
+  <div class="ac-err" id="h-er" role="alert">${esc(M.err||"")}</div>
+  <div class="row" style="margin-top:14px"><span class="mut" style="font-size:12px;max-width:60%">The result is added to your total return. Losses can\u2019t be more than your margin.</span><button class="pri" data-a="cdone">Close position</button></div>`);setTimeout(()=>$("#c-px")?.focus(),30)}
+function drawK(){const h=PF.find(x=>x.id===M.d.id);if(!h)return closeM();const c=h.closed;
+  shell(`<div class="row" style="margin-bottom:12px"><b style="font-size:16px">${esc(h.sym)} CFD \u00b7 closed</b><button data-a="closeM">Close</button></div>
+  <div class="mut" style="font-size:13px;line-height:1.5">${cfdA({h})} \u00b7 entry ${px(h.entry)} \u00b7 margin ${usd(h.margin)}</div>
+  <div class="pf-cb"><div class="pf-cs"><span>Closed at<b>${px(c.px)}</b></span><span>Date<b>${dstr(c.at)}</b></span><span>Result<b class="${cls(c.pl)}">${sg2(c.pl)}</b></span><span>On your margin<b class="${cls(c.pl)}">${pcs(c.pl/h.margin*100)}</b></span></div></div>
+  <div class="row" style="margin-top:14px"><button class="danger" data-a="hdel">${M.cd?"Tap again to remove":"Remove"}</button><button data-a="creopen">Reopen position</button></div>`)}
+document.addEventListener("input",e=>{if(e.target&&e.target.id==="c-px"&&M&&M.d&&M.d.closing){const h=PF.find(x=>x.id===M.d.id),r=$("#c-res");if(h&&r)r.innerHTML=resHTML(h,num(e.target.value))}});
+function drawC(){const d=M.d;if(d.closing)return drawX();if(d.viewClosed)return drawK();const isNew=!d.id,dir=d.dir==="short"?"short":"long",cm=d.cm==="size"?"size":"margin";
   shell(`<div class="row" style="margin-bottom:12px"><b style="font-size:16px">${isNew?"Add holding":"Edit "+esc(d.sym)+" CFD"}</b><button data-a="closeM">Close</button></div>
   ${isNew?`<div class="seg" style="margin-bottom:6px">${tseg("cfd")}</div>`:""}
   <label>Market <span class="mut">(a Yahoo ticker, e.g. NQ=F, NVDA, EURUSD=X)</span></label><input id="h-s" value="${esc(d.sym)}" placeholder="NQ=F" autocomplete="off" autocapitalize="characters" ${isNew?"":"disabled"} style="text-transform:uppercase">
@@ -1917,7 +1943,7 @@ function drawC(){const d=M.d,isNew=!d.id,dir=d.dir==="short"?"short":"long",cm=d
   ${d.manual?`<label>Current price in $ <span class="mut">(you update this yourself)</span></label><input class="pf-num" id="h-m" value="${esc(d.mp||"")}" inputmode="decimal" placeholder="21,800" autocomplete="off">`:""}
   ${isNew&&!d.manual?`<button data-a="hmanual" style="margin-top:12px;font-size:13px">Can\u2019t find it? Add it with your own price</button>`:""}
   <div class="ac-err" id="h-er" role="alert">${esc(M.err||"")}</div>
-  <div class="row" style="margin-top:14px"><div>${isNew?"":`<button class="danger" data-a="hdel">${M.cd?"Tap again to remove":"Remove"}</button>`}</div><button class="pri" data-a="hsave" id="h-sv">${isNew?"Add holding":"Save"}</button></div>`);
+  <div class="row" style="margin-top:14px"><div>${isNew?"":`<button class="danger" data-a="hdel">${M.cd?"Tap again to remove":"Remove"}</button> <button data-a="cclose">Close position</button>`}</div><button class="pri" data-a="hsave" id="h-sv">${isNew?"Add holding":"Save"}</button></div>`);
   if(isNew)setTimeout(()=>$("#h-s")?.focus(),30)}
 A.cdir=e=>{grab();M.d.dir=e.dataset.v;drawH()};A.cmode=e=>{grab();M.d.cm=e.dataset.v;drawH()};A.clev=e=>{grab();M.d.lev=e.dataset.v;drawH()};A.cmkt=e=>{grab();M.d.sym=e.dataset.v;drawH()};
 document.addEventListener("input",e=>{if(M&&M.type==="hold"&&M.d&&M.d.type==="cfd"&&e.target.closest&&e.target.closest("#modal")){grab();const s=$("#c-sum");if(s)s.innerHTML=cfdSum(M.d)}});
